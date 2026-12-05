@@ -31,13 +31,13 @@
 python -m pip install -r requirements.txt
 
 # 1) 重新生成工作簿
-python build/build_uat.py
+python scripts/build_uat.py
 
 # 2) 自检（结构 + 字段追溯 + 虚构数据 + 公式缓存）
-python build/validate_uat.py
+python scripts/validate_uat.py
 
 # 3) 反向对照：注入 9 种缺陷，证明断言有牙齿
-python build/negative_control.py
+python scripts/negative_control.py
 
 # 4) 单元测试（脚本结构 / 理由复算 / 状态机边界 / 断言有效性）
 python -m unittest discover -s tests -v
@@ -48,12 +48,12 @@ Windows 控制台默认 GBK，运行前设 `set PYTHONIOENCODING=utf-8`（PowerS
 ## 目录结构
 
 ```
-build/build_uat.py        生成 14 表工作簿，写入统计公式、数据有效性、自动筛选
-build/render_reason.py    理由码判定式注册表 + 模板渲染 + 快照一致性复算
-build/validate_uat.py     14 项结构与内容检查，支持 --json 与 --mutation
-build/negative_control.py 基线绿 → 逐一注入缺陷 → 断言必须变红
-build/uat_stub.py         判定桩：把「预期结果」写成可执行的状态机
-build/refresh.py          一键 build → 固化公式缓存 → validate
+scripts/build_uat.py        生成 14 表工作簿，写入统计公式、数据有效性、自动筛选
+scripts/render_reason.py    理由码判定式注册表 + 模板渲染 + 快照一致性复算
+scripts/validate_uat.py     14 项结构与内容检查，支持 --json 与 --mutation
+scripts/negative_control.py 基线绿 → 逐一注入缺陷 → 断言必须变红
+scripts/uat_stub.py         判定桩：把「预期结果」写成可执行的状态机
+scripts/refresh.py          一键 build → 固化公式缓存 → validate
 data/fixtures.yaml        会员 / 需求 / 供给 / 推荐 / 商机 / SLA 全虚构数据集
 data/reasons.yaml         8 类推荐理由：权重、模板、占位符、判定式
 data/checkpoints.yaml     16 个检查点：字段、预期、判据方法、失败长相
@@ -88,7 +88,7 @@ tests/test_uat_pack.py    25 个单元测试
 
 ## 已知限制
 
-- `build/uat_stub.py` 是判定桩，不是被测系统：它把脚本里的「预期结果」写成了可执行状态机，用来验证预期本身自洽（例如重复采纳必须 409、未复核不许发送），不能替代真实环境的联调；
+- `scripts/uat_stub.py` 是判定桩，不是被测系统：它把脚本里的「预期结果」写成了可执行状态机，用来验证预期本身自洽（例如重复采纳必须 409、未复核不许发送），不能替代真实环境的联调；
 - 工作簿的统计公式依赖 Excel 打开时重算；无 LibreOffice 的环境下自检会跳过缓存检查（`--skip-cache-check`），公式仍在，只是单元格没有缓存值；
 - 超时提醒场景（S11）的时间推进以数据集里的 SLA 参数计算，未接入真实定时任务；
 - 场景只覆盖需求侧商机经理岗位，供给方与平台运营侧另有工单。

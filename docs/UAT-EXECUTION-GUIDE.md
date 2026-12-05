@@ -7,7 +7,7 @@
 | 项 | 值 |
 | --- | --- |
 | 被测对象 | 会员空间平台 · 商机经理岗位（需求审核 → 推荐采纳 → 线下对接 → 纪要 → 结项 → 超时提醒） |
-| 依赖 | 上游「需求审核」「智能推荐」链路已就绪；未就绪时用 `build/uat_stub.py` 判定桩顶替 |
+| 依赖 | 上游「需求审核」「智能推荐」链路已就绪；未就绪时用 `scripts/uat_stub.py` 判定桩顶替 |
 | 执行终端 | 能打开 xlsx 的 PC（Excel 2016+ / WPS / LibreOffice 均可），屏幕分辨率 ≥ 1440×900 |
 | 数据集 | `data/fixtures.yaml`，dataset_id `S4-UAT-004-FIX-A`，全部虚构 |
 | 账号 | 一个商机经理账号 + 一个无权限账号（S04 用），org_id 统一 `ORG-DEMO-01` |
@@ -75,8 +75,8 @@ S05 的 11 条用例不是"看理由写得像不像"，而是逐字段对账：
 执行前后都可以跑，确认脚本本身没退化：
 
 ```bash
-python build/validate_uat.py            # 14 项检查
-python build/negative_control.py        # 注入 9 种缺陷，必须全部变红
+python scripts/validate_uat.py            # 14 项检查
+python scripts/negative_control.py        # 注入 9 种缺陷，必须全部变红
 python -m unittest discover -s tests -v # 25 个单元测试
 ```
 

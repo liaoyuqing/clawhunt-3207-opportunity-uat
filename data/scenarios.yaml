@@ -183,7 +183,7 @@ scenarios:
         checks: [CP-07]
       - id: S06-05
         action: 对篡改后的数据运行断言脚本
-        expect: "python build/validate_uat.py 退出码为 1，报告 rule_failed 指向 SUP-001 与 R-001，并给出失败字段路径；证明检查点会变红"
+        expect: "python scripts/validate_uat.py 退出码为 1，报告 rule_failed 指向 SUP-001 与 R-001，并给出失败字段路径；证明检查点会变红"
         checks: [CP-16]
 
   - id: S07

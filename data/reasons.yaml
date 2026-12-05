@@ -2,7 +2,7 @@
 # 约定：
 #   - 每条理由由 code 唯一标识，模板中的 {x} 为占位符，field_map 把占位符映射到「表.字段」。
 #   - fields 为该理由落到的最小字段集合；reason 行落库时必须同时存 fields 列表与 evidence 快照。
-#   - rule 为可执行判定（实现见 build/render_reason.py 的 RULE_REGISTRY，两处 code 必须一一对应）。
+#   - rule 为可执行判定（实现见 scripts/render_reason.py 的 RULE_REGISTRY，两处 code 必须一一对应）。
 #   - 任一字段为空时不得生成该条理由，且不得用自由文本补充说明。
 version: "1.0.0"
 reasons:

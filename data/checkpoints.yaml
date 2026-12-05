@@ -10,7 +10,7 @@ checkpoints:
     reason_code: MR-01
     fields: [demands.industry_code, supplies.industry_code]
     expect: "R-001 的 MR-01 两侧取值均为 智能制造，理由文本包含该值且 evidence 与字段实时值一致"
-    method: "python build/render_reason.py --rec R-001 --code MR-01 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-01 --assert"
     fail_look: "EXIT=1；输出 evidence_mismatch 或 rule_failed，并指出不一致的字段路径"
   - id: CP-02
     kind: 字段追溯
@@ -20,7 +20,7 @@ checkpoints:
     reason_code: MR-02
     fields: [demands.region_code, supplies.service_regions]
     expect: "demands.region_code=华东-苏州 命中 supplies.service_regions=[华东-苏州, 华东-无锡]"
-    method: "python build/render_reason.py --rec R-001 --code MR-02 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-02 --assert"
     fail_look: "EXIT=1；输出 rule_failed（region 不在 service_regions）"
   - id: CP-03
     kind: 字段追溯
@@ -30,7 +30,7 @@ checkpoints:
     reason_code: MR-03
     fields: [demands.demand_type, supplies.supply_type]
     expect: "demands.demand_type=外协加工 与 supplies.supply_type=外协加工 一致"
-    method: "python build/render_reason.py --rec R-001 --code MR-03 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-03 --assert"
     fail_look: "EXIT=1；输出 rule_failed（两侧类型不一致）"
   - id: CP-04
     kind: 字段追溯
@@ -40,7 +40,7 @@ checkpoints:
     reason_code: MR-04
     fields: [demands.expected_capacity, supplies.capacity_per_month]
     expect: "800 <= 1200 命中；R-002（SUP-004 产能 300）不得出现 MR-04；改 500 后 MR-04 必须消失"
-    method: "python build/render_reason.py --rec R-001 --code MR-04 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-04 --assert"
     fail_look: "EXIT=1；输出 rule_failed；或 R-002 出现 MR-04 即判失败"
   - id: CP-05
     kind: 字段追溯
@@ -50,7 +50,7 @@ checkpoints:
     reason_code: MR-05
     fields: [demands.required_tag, members.member_level, members.verified_tags]
     expect: "required_tag=规模以上 命中 M-002.verified_tags；会员等级 B 仅展示，不参与判定"
-    method: "python build/render_reason.py --rec R-001 --code MR-05 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-05 --assert"
     fail_look: "EXIT=1；输出 rule_failed（标签不在认证列表）"
   - id: CP-06
     kind: 字段追溯
@@ -60,7 +60,7 @@ checkpoints:
     reason_code: MR-06
     fields: [supplies.available_from, demands.expected_delivery_date]
     expect: "2026-02-01 <= 2026-03-31 命中；改为 2026-04-15 后必须失效"
-    method: "python build/render_reason.py --rec R-001 --code MR-06 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-06 --assert"
     fail_look: "EXIT=1；输出 rule_failed（可提供日期晚于期望交付）"
   - id: CP-07
     kind: 字段追溯
@@ -70,7 +70,7 @@ checkpoints:
     reason_code: MR-07
     fields: [demands.budget_cent, supplies.price_min_cent, supplies.price_max_cent]
     expect: "900000 <= 1200000 <= 1500000 命中；预算改为 100000 后必须失效"
-    method: "python build/render_reason.py --rec R-001 --code MR-07 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-07 --assert"
     fail_look: "EXIT=1；输出 rule_failed（预算越界）"
   - id: CP-08
     kind: 字段追溯
@@ -80,7 +80,7 @@ checkpoints:
     reason_code: MR-08
     fields: [supplies.history_deal_count, supplies.history_score]
     expect: "成交 3 单 >= 1、评分 4.8；SUP-006（0 单）不得出现 MR-08"
-    method: "python build/render_reason.py --rec R-001 --code MR-08 --assert"
+    method: "python scripts/render_reason.py --rec R-001 --code MR-08 --assert"
     fail_look: "EXIT=1；输出 rule_failed（成交单数为 0）"
   - id: CP-09
     kind: 字段追溯
@@ -90,7 +90,7 @@ checkpoints:
     reason_code: ALL
     fields: [demands.industry_code, supplies.industry_code, demands.region_code, supplies.service_regions]
     expect: "每条理由都携带 code/fields/evidence 三项；8 条理由全量复算，trace_ok=8"
-    method: "python build/validate_uat.py --json out/validate-report.json"
+    method: "python scripts/validate_uat.py --json out/validate-report.json"
     fail_look: "EXIT=1；trace_evidence_missing 或 reason_count_mismatch 列出缺失理由编号"
   - id: CP-10
     kind: 业务规则
@@ -140,7 +140,7 @@ checkpoints:
     reason_code: null
     fields: [members.name, members.contact, members.phone, members.email]
     expect: "机构名含（样例），联系人以 样例联系人- 开头，电话匹配 000-0000-NNNN，邮箱域为 .invalid"
-    method: "python build/validate_uat.py --json out/validate-report.json"
+    method: "python scripts/validate_uat.py --json out/validate-report.json"
     fail_look: "EXIT=1；fictional_violation 列出违规记录与字段"
   - id: CP-15
     kind: 数据合规
@@ -150,7 +150,7 @@ checkpoints:
     reason_code: null
     fields: [members.name, supplies.org_id, demands.org_id]
     expect: "全库不出现真实企业名、真实人名、真实手机号段与 18 位统一社会信用代码"
-    method: "python build/validate_uat.py --json out/validate-report.json"
+    method: "python scripts/validate_uat.py --json out/validate-report.json"
     fail_look: "EXIT=1；real_entity_hit 列出命中词与所在单元格"
   - id: CP-16
     kind: 业务规则
@@ -160,5 +160,5 @@ checkpoints:
     reason_code: ALL
     fields: [supplies.industry_code, supplies.capacity_per_month, demands.budget_cent]
     expect: "篡改任一来源字段后对应理由必须消失，断言脚本必须变红（EXIT=1）"
-    method: "python build/negative_control.py"
+    method: "python scripts/negative_control.py"
     fail_look: "篡改后理由仍在，或断言脚本仍返回 EXIT=0"

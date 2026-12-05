@@ -38,6 +38,6 @@ test_data_validation_on_conclusion (test_uat_pack.WorkbookTest.test_data_validat
 test_sheets (test_uat_pack.WorkbookTest.test_sheets) ... ok
 
 ----------------------------------------------------------------------
-Ran 25 tests in 2.376s
+Ran 25 tests in 1.395s
 
 OK
