@@ -1,0 +1,12 @@
+[baseline] 14/14 通过
+[RED] industry_swap: 期望 reason_trace 变红，实际变红 ['reason_trace']
+[RED] capacity_drop: 期望 reason_trace 变红，实际变红 ['reason_trace']
+[RED] budget_drop: 期望 reason_trace 变红，实际变红 ['reason_trace']
+[RED] leadtime_slip: 期望 reason_trace 变红，实际变红 ['reason_trace']
+[RED] stale_evidence: 期望 reason_trace 变红，实际变红 ['reason_trace']
+[RED] drop_step: 期望 case_coverage 变红，实际变红 ['case_coverage', 'checkpoint_links']
+[RED] real_name: 期望 real_entity_blacklist 变红，实际变红 ['real_entity_blacklist']
+[RED] bad_phone: 期望 fictional_data 变红，实际变红 ['fictional_data', 'real_entity_blacklist']
+[RED] missing_trace: 期望 trace_present 变红，实际变红 ['trace_present']
+
+结论：9/9 个注入缺陷被断言抓到

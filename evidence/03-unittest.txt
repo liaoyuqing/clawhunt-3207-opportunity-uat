@@ -1,0 +1,43 @@
+python.exe : test_industry_swap_turns_red (test_uat_pack.AssertionEffectivenessTest.test_industry_swap_turns_red) ... o
+k
+At line:5 char:6
++ $u = & python -m unittest discover -s tests -v 2>&1 | Out-String; [IO ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_industry_s...rns_red) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_missing_trace_turns_red (test_uat_pack.AssertionEffectivenessTest.test_missing_trace_turns_red) ... ok
+test_real_name_turns_red (test_uat_pack.AssertionEffectivenessTest.test_real_name_turns_red) ... ok
+test_adopt_twice_is_rejected (test_uat_pack.BusinessRuleTest.test_adopt_twice_is_rejected) ... ok
+test_amount_stored_in_cent (test_uat_pack.BusinessRuleTest.test_amount_stored_in_cent) ... ok
+test_closed_opportunity_is_readonly (test_uat_pack.BusinessRuleTest.test_closed_opportunity_is_readonly) ... ok
+test_illegal_stage_transition (test_uat_pack.BusinessRuleTest.test_illegal_stage_transition) ... ok
+test_meeting_time_must_be_future (test_uat_pack.BusinessRuleTest.test_meeting_time_must_be_future) ... ok
+test_satisfaction_bounds (test_uat_pack.BusinessRuleTest.test_satisfaction_bounds) ... ok
+test_send_requires_review (test_uat_pack.BusinessRuleTest.test_send_requires_review) ... ok
+test_member_identity_rules (test_uat_pack.FictionTest.test_member_identity_rules) ... ok
+test_no_real_entity_names (test_uat_pack.FictionTest.test_no_real_entity_names) ... ok
+test_all_reasons_pass (test_uat_pack.ReasonTraceTest.test_all_reasons_pass) ... ok
+test_capacity_reason_absent_when_below_need (test_uat_pack.ReasonTraceTest.test_capacity_reason_absent_when_below_need)
+ ... ok
+test_industry_mismatch_kills_recommendation (test_uat_pack.ReasonTraceTest.test_industry_mismatch_kills_recommendation)
+ ... ok
+test_reason_code_matches_registry (test_uat_pack.ReasonTraceTest.test_reason_code_matches_registry) ... ok
+test_rendered_text_contains_field_values (test_uat_pack.ReasonTraceTest.test_rendered_text_contains_field_values) ... o
+k
+test_all_field_paths_resolve (test_uat_pack.ScriptStructureTest.test_all_field_paths_resolve) ... ok
+test_checkpoint_links_are_bidirectional (test_uat_pack.ScriptStructureTest.test_checkpoint_links_are_bidirectional) ...
+ ok
+test_every_scenario_has_two_steps_and_full_text (test_uat_pack.ScriptStructureTest.test_every_scenario_has_two_steps_an
+d_full_text) ... ok
+test_field_trace_steps_declare_source_fields (test_uat_pack.ScriptStructureTest.test_field_trace_steps_declare_source_f
+ields) ... ok
+test_scenario_count_at_least_eight (test_uat_pack.ScriptStructureTest.test_scenario_count_at_least_eight) ... ok
+test_case_sheet_columns (test_uat_pack.WorkbookTest.test_case_sheet_columns) ... ok
+test_data_validation_on_conclusion (test_uat_pack.WorkbookTest.test_data_validation_on_conclusion) ... ok
+test_sheets (test_uat_pack.WorkbookTest.test_sheets) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 2.376s
+
+OK

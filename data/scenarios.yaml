@@ -1,0 +1,341 @@
+# UAT 场景与用例（唯一事实源）
+# 每步：id / precond / action / expect / trace / checks
+# trace 写法固定为「字段 ← 表.字段（取值）…」，便于机器抽取字段路径。
+version: "1.0.0"
+doc_id: S4-UAT-004
+role: 商机经理
+dataset: S4-UAT-004-FIX-A
+
+scenarios:
+  - id: S01
+    name: 需求审核通过并进入匹配
+    goal: 验证商机经理可审核信息完整的会员需求，审核结果、审计记录与匹配任务三者一致
+    priority: P0
+    ac: [1]
+    precond: "数据集 FIX-A 已装载；账号 样例商机经理-甲（本机构）已登录；D-001/D-002/D-003/D-005 状态为 待审核；系统时间 2026-01-05 12:00"
+    fixtures: [D-001, D-002, D-003, D-005, M-001, M-004]
+    steps:
+      - id: S01-01
+        precond: 进入 商机工作台
+        action: 打开 需求审核 → 待审核 列表，默认按 submitted_at 倒序，每页 20 条
+        expect: "列表 4 条，顺序为 D-005(11:05)、D-003(10:41)、D-002(10:03)、D-001(09:12)；表头含 会员名/需求标题/类型/预算/提交时间/状态；状态徽标均为 待审核"
+      - id: S01-02
+        action: 点开 D-001 详情
+        expect: "展示 11 个字段；预算显示 12,000.00 元（库内 1200000 分）；期望交付 2026-03-31；需求类型 外协加工；状态 待审核；底部【审核通过】【退回补充】均可用"
+      - id: S01-03
+        action: 点【审核通过】，备注留空后确认
+        expect: "提示 审核通过；D-001.publish_status 变为 匹配中；新增 1 条审核记录（operator=样例商机经理-甲、result=通过、note 为空、operated_at 为服务器时间）；匹配任务队列新增 1 条 D-001"
+      - id: S01-04
+        action: 返回列表并刷新，再进入 D-001 审核历史
+        expect: "待审核剩 3 条；匹配中列表出现 D-001 且 submitted_at 未变；审核历史显示 1 条通过记录，操作人与时间与 S01-03 一致"
+
+  - id: S02
+    name: 信息缺失的需求退回补充
+    goal: 验证必填项缺失时既不能通过，也能按规则退回并通知会员
+    priority: P0
+    ac: [1]
+    precond: "D-002.budget_cent 为空；D-003.expected_delivery_date 为空；其余同 S01"
+    fixtures: [D-002, D-003]
+    steps:
+      - id: S02-01
+        action: 打开 D-002 详情
+        expect: "预算字段显示「—」；顶部横幅提示 缺失 1 项必填：预算金额；【审核通过】置灰，hover 提示 必填项未填齐"
+      - id: S02-02
+        action: 绕过前端直接调用 需求审核通过 接口（demand_id=D-002）
+        expect: "HTTP 422；error_code=REQUIRED_FIELD_MISSING；错误明细 fields[0].path=budget_cent；D-002 仍为 待审核，审核记录 0 条"
+      - id: S02-03
+        action: 点【退回补充】，选择预设原因 预算金额缺失，请补充 并提交
+        expect: "D-002.publish_status=已退回；会员 M-001 收到站内通知 1 条且标题含需求标题；审核记录 result=退回 且 note 非空；待审核减 1"
+      - id: S02-04
+        action: 打开 D-003 执行退回，退回原因手工输入 200 字后追加第 201 字
+        expect: "第 201 字无法输入或提交返回 422 NOTE_TOO_LONG；D-003 保持 待审核；备注输入框保留已输入的 200 字"
+        trace: "note 长度边界 ← demands.note（0/200 合法，201 拒绝）"
+
+  - id: S03
+    name: 并发审核与重复提交幂等
+    goal: 验证两个商机经理同时审核同一需求时只产生一次有效审核，重放不产生重复记录
+    priority: P0
+    ac: [1]
+    precond: "D-005 状态 待审核，version=1；账号 样例商机经理-甲 与 样例商机经理-乙 同机构"
+    fixtures: [D-005]
+    steps:
+      - id: S03-01
+        action: 甲、乙 同时打开 D-005 详情
+        expect: "两人均看到 待审核 与可点按钮；页面隐藏字段 version=1（乐观锁版本号）"
+      - id: S03-02
+        action: 甲 以 version=1 提交 审核通过
+        expect: "成功；publish_status=匹配中；version 变 2；审核记录 1 条（operator=甲）"
+      - id: S03-03
+        action: 乙 在未刷新的页面以 version=1 提交 审核通过
+        expect: "HTTP 409；error_code=ALREADY_REVIEWED；提示 该需求已被 样例商机经理-甲 审核；D-005 状态不变；审核记录仍为 1 条"
+      - id: S03-04
+        action: 甲 用同一 idempotency_key 重放 S03-02 的请求
+        expect: "返回与 S03-02 相同的 review_id 与 HTTP 200；审核记录仍为 1 条；幂等窗口不少于 24 小时"
+
+  - id: S04
+    name: 岗位与机构权限边界
+    goal: 验证只有本机构商机经理可审核需求，越权与无凭证均被拒绝且不泄露数据存在性
+    priority: P0
+    ac: [1]
+    precond: "账号：商机经理-甲（本机构）、招商业务员-丙（本机构）、商机经理-丁（其他机构）；D-001 存在"
+    fixtures: [D-001]
+    steps:
+      - id: S04-01
+        action: 丙 打开 D-001 详情
+        expect: "页面无【审核通过】【退回补充】；直接调用审核接口返回 403 FORBIDDEN_ROLE；不展示审核历史"
+      - id: S04-02
+        action: 丁 直接 GET 需求详情接口（demand_id=D-001）
+        expect: "HTTP 404；error_code=DEMAND_NOT_FOUND；响应体不含标题、预算等任何业务字段"
+      - id: S04-03
+        action: 甲 打开 D-001 详情
+        expect: "HTTP 200；11 个字段完整；两个审核按钮可用且审核历史可读"
+      - id: S04-04
+        action: 不携带任何凭证访问同一接口
+        expect: "HTTP 401；error_code=UNAUTHENTICATED；不返回业务字段，不返回堆栈或内部路径"
+
+  - id: S05
+    name: 匹配推荐与推荐理由字段追溯
+    goal: 验证每条推荐理由都能落到具体字段取值，而不是无来源的自由文案
+    priority: P0
+    ac: [1, 2]
+    precond: "D-001 状态 匹配中；匹配任务已跑完；R-001、R-002 已生成；数据集版本 1.0.0"
+    fixtures: [D-001, M-001, M-002, SUP-001, SUP-002, SUP-004, R-001, R-002]
+    steps:
+      - id: S05-01
+        action: 打开 D-001 的【匹配推荐】面板
+        expect: "列表最多 3 条；R-001 以 92 分置顶、R-002 71 分次之；SUP-002（行业=工业软件）不出现，属于行业硬过滤；每张卡片显示 推荐分、命中理由条数、供给方会员名"
+      - id: S05-02
+        action: 在 R-001 卡片点【理由详情】并展开每条理由的来源字段区
+        expect: "共 8 条理由（MR-01..MR-08 各 1 条）；每条含 理由文案、来源字段折叠区；折叠区显示 fields 数组与 evidence 键值对；不存在无字段来源的兜底文案（如 系统智能推荐）"
+        trace: "理由条数与字段齐全性 ← demands.industry_code / supplies.industry_code / demands.region_code 等 18 个字段"
+        checks: [CP-09]
+      - id: S05-03
+        action: 核对 MR-01 行业匹配
+        expect: "文案为 需求行业「智能制造」与供给方主营行业「智能制造」一致；字段区显示 demands.industry_code=智能制造、supplies.industry_code=智能制造"
+        trace: "match_reason.MR-01 ← demands.industry_code（智能制造）= supplies.industry_code（智能制造）"
+        checks: [CP-01]
+      - id: S05-04
+        action: 核对 MR-02 区域可达
+        expect: "文案为 需求区域「华东-苏州」在供给方服务区域「华东-苏州、华东-无锡」内；字段区显示 demands.region_code 与 supplies.service_regions 两个键"
+        trace: "match_reason.MR-02 ← demands.region_code（华东-苏州）∈ supplies.service_regions（华东-苏州、华东-无锡）"
+        checks: [CP-02]
+      - id: S05-05
+        action: 核对 MR-03 供需要素匹配
+        expect: "文案为 需求类型「外协加工」与供给类型「外协加工」一致；字段区显示 demands.demand_type 与 supplies.supply_type"
+        trace: "match_reason.MR-03 ← demands.demand_type（外协加工）= supplies.supply_type（外协加工）"
+        checks: [CP-03]
+      - id: S05-06
+        action: 核对 MR-04 产能匹配并查看 R-002 卡片
+        expect: "R-001 文案为 需求期望产能 800，供给方可提供 1200；R-002（SUP-004 产能 300）卡片不含产能理由，理由条数为 4"
+        trace: "match_reason.MR-04 ← supplies.capacity_per_month（1200）>= demands.expected_capacity（800）"
+        checks: [CP-04]
+      - id: S05-07
+        action: 核对 MR-05 会员资质匹配
+        expect: "文案为 需求要求「规模以上」，供给方会员等级 B 且已认证「规模以上」；字段区显示 demands.required_tag、members.member_level、members.verified_tags"
+        trace: "match_reason.MR-05 ← demands.required_tag（规模以上）∈ members.verified_tags（规模以上）"
+        checks: [CP-05]
+      - id: S05-08
+        action: 核对 MR-06 交付期匹配
+        expect: "文案为 供给方可提供日期 2026-02-01，不晚于需求期望交付 2026-03-31；字段区显示 supplies.available_from 与 demands.expected_delivery_date"
+        trace: "match_reason.MR-06 ← supplies.available_from（2026-02-01）<= demands.expected_delivery_date（2026-03-31）"
+        checks: [CP-06]
+      - id: S05-09
+        action: 核对 MR-07 预算匹配
+        expect: "文案为 需求预算 1200000 分落在供给方报价区间 900000-1500000 分内；字段区显示 supplies.price_min_cent、supplies.price_max_cent、demands.budget_cent"
+        trace: "match_reason.MR-07 ← supplies.price_min_cent（900000）<= demands.budget_cent（1200000）<= supplies.price_max_cent（1500000）"
+        checks: [CP-07]
+      - id: S05-10
+        action: 核对 MR-08 历史合作加分
+        expect: "文案为 近 24 个月与该会员成交 3 单，履约评分 4.8；SUP-006（成交 0 单）的卡片不出现该理由"
+        trace: "match_reason.MR-08 ← supplies.history_deal_count（3）>= 1，supplies.history_score（4.8）"
+        checks: [CP-08]
+      - id: S05-11
+        action: 用断言脚本复算全部理由
+        expect: "validate 脚本对 8 条理由逐条输出 PASS，evidence 与字段实时解析值完全一致，输出 trace_ok=8"
+        trace: "evidence 快照 ← demands.industry_code / supplies.industry_code 等 18 个字段路径"
+        checks: [CP-09]
+
+  - id: S06
+    name: 推荐理由反向对照
+    goal: 证明理由不是写死的文案：字段一变，理由与推荐必须随之失效
+    priority: P0
+    ac: [2]
+    precond: "测试环境允许改 fixtures 并重跑匹配任务；已备份 SUP-001、D-001 原值"
+    fixtures: [SUP-001, D-001, R-001]
+    steps:
+      - id: S06-01
+        action: 把 SUP-001.industry_code 改为 工业软件后重跑匹配
+        expect: "R-001 不再出现在 D-001 推荐列表；列表中不存在任何 MR-01 理由；R-002 升为第 1 位且分数不变"
+        trace: "match_reason.MR-01 ← supplies.industry_code（工业软件）≠ demands.industry_code（智能制造）"
+        checks: [CP-16]
+      - id: S06-02
+        action: 恢复 SUP-001.industry_code=智能制造 后重跑
+        expect: "R-001 恢复 92 分且 8 条理由齐全；匹配结果与 S05-01 完全一致"
+      - id: S06-03
+        action: 把 SUP-001.capacity_per_month 改为 500 后重跑
+        expect: "R-001 的 MR-04 消失，理由降为 7 条；总分下降；卡片不得出现 产能不足但推荐 的矛盾文案"
+        trace: "match_reason.MR-04 ← supplies.capacity_per_month（500）< demands.expected_capacity（800）"
+        checks: [CP-04]
+      - id: S06-04
+        action: 把 D-001.budget_cent 改为 100000 后重跑
+        expect: "MR-07 消失；若预算低于区间下界，卡片标注 预算低于供给报价，但不得生成 MR-07 理由"
+        trace: "match_reason.MR-07 ← demands.budget_cent（100000）< supplies.price_min_cent（900000）"
+        checks: [CP-07]
+      - id: S06-05
+        action: 对篡改后的数据运行断言脚本
+        expect: "python build/validate_uat.py 退出码为 1，报告 rule_failed 指向 SUP-001 与 R-001，并给出失败字段路径；证明检查点会变红"
+        checks: [CP-16]
+
+  - id: S07
+    name: 采纳推荐并起草对接话术
+    goal: 验证采纳幂等、话术变量替换完整、未经复核不得发送
+    priority: P0
+    ac: [1]
+    precond: "R-001 未被采纳；当前账号 样例商机经理-甲；需求方联系方式已按权限脱敏"
+    fixtures: [R-001, D-001, M-001, M-002, OPP-001]
+    steps:
+      - id: S07-01
+        action: 在 R-001 卡片点【采纳】
+        expect: "生成 OPP-003：stage=已采纳、owner=样例商机经理-甲、adopted_at 为服务器时间；时间线新增 1 条 已采纳 记录"
+        checks: [CP-10]
+      - id: S07-02
+        action: 重复点击【采纳】并重放请求
+        expect: "HTTP 409 ALREADY_ADOPTED；同一 (demand_id, supply_id) 的有效机会仍为 1 条，无第二条记录"
+        checks: [CP-10]
+      - id: S07-03
+        action: 打开【起草对接话术】
+        expect: "系统按模板生成 180-400 字正文，已填充 会员名 北辰云链科技（样例）、需求标题 产线视觉检测工位外协组装、供给方 澄海精工（样例）、会员联系人 样例联系人-乙；正文不含花括号残留、未替换标记与空值字样"
+        trace: "话术变量 ← members.name / demands.title / members.contact"
+      - id: S07-04
+        action: 在正文追加一句 本周内可安排看厂，保存草稿
+        expect: "版本号 v2；review_status=pending；【发送】置灰，hover 提示 需复核后发送"
+        checks: [CP-11]
+      - id: S07-05
+        action: 绕过前端直接调用发送接口
+        expect: "HTTP 409；error_code=SEND_REQUIRES_REVIEW；messages.sent_at 保持为空；不产生任何外发记录"
+        checks: [CP-11]
+      - id: S07-06
+        action: 点【复核通过】并填写复核意见
+        expect: "review_status=approved；reviewer=样例商机经理-甲；reviewed_at 落库；【发送】恢复可用"
+      - id: S07-07
+        action: 点【发送】
+        expect: "生成本人可复制的发送内容与 已由本人线下发送 标记；会员联系方式按权限脱敏；出网审计日志中新增加载 0 条第三方请求"
+        checks: [CP-11]
+      - id: S07-08
+        action: 回填发送结果（送达 / 未送达 + 原因）
+        expect: "时间线新增 1 条记录，含 sender、channel=线下、result；未送达时必须填写原因，原因为空返回 422"
+
+  - id: S08
+    name: 推进商机到线下对接
+    goal: 验证阶段跃迁白名单、线下对接必填项与时间线一致性
+    priority: P0
+    ac: [1]
+    precond: "OPP-003 处于 已采纳；当前账号 甲"
+    fixtures: [OPP-003]
+    steps:
+      - id: S08-01
+        action: 在 OPP-003 点【推进到线下对接】
+        expect: "弹出表单，必填 对接时间、地点、参与人（会员侧至少 1 人）；未填时【保存】置灰"
+      - id: S08-02
+        action: 填写 2026-02-10 14:00 / 会员空间 3 层会议室 A / 会员侧 1 人 + 我方 2 人 后保存
+        expect: "保存成功；stage=对接中；时间线新增 1 条 已采纳 → 对接中；表单回显与填写值一致"
+      - id: S08-03
+        action: 用接口把 stage 从 已采纳 直接改为 线下已对接
+        expect: "HTTP 422；error_code=ILLEGAL_STAGE_TRANSITION；错误体返回 allowed_next=[对接中]；库内 stage 仍为 已采纳"
+        trace: "stage 白名单 ← opportunities.allowed"
+        checks: [CP-12]
+      - id: S08-04
+        action: 新建一次对接，时间填 2026-01-01 14:00（早于当前时间）
+        expect: "HTTP 422；字段级错误 path=meeting_at，message=对接时间必须晚于当前时间；记录未写入"
+      - id: S08-05
+        action: 查看 OPP-003 时间线
+        expect: "按 operated_at 倒序；每条显示 操作人、操作时间、前后阶段；无重复条目"
+
+  - id: S09
+    name: 记录洽谈纪要
+    goal: 验证纪要必填项、版本留痕、敏感信息脱敏与附件限制
+    priority: P0
+    ac: [1]
+    precond: "OPP-003 处于 对接中 或 线下已对接；当前账号 甲"
+    fixtures: [OPP-002, M-002]
+    steps:
+      - id: S09-01
+        action: 打开【记录洽谈纪要】
+        expect: "必填项为 洽谈结论（枚举 有明确合作意向/需内部评审/暂缓/无意向）、下一步动作、跟进人、下次跟进时间；四者均标红星"
+      - id: S09-02
+        action: 只填洽谈结论后保存
+        expect: "HTTP 422；错误明细列出 3 个缺失字段（next_action、owner、next_follow_at）；未写入任何纪要"
+      - id: S09-03
+        action: 填全四项保存，再修改正文保存
+        expect: "首次保存生成 v1；二次保存生成 v2；历史列表可见 v1 且内容为首次正文，v1 不可被覆盖或删除"
+      - id: S09-04
+        action: 正文写入 000-0000-0001 与 contact-b@example.invalid，保存后查看列表与导出 CSV
+        expect: "列表视图显示 000****0001 与 c***@example.invalid；导出 CSV 同样脱敏；详情页按权限可展开原值"
+      - id: S09-05
+        action: 正文粘贴 5001 字后保存；再删到 5000 字保存
+        expect: "5001 字返回 422 NOTE_TOO_LONG 且已填内容不丢失；5000 字保存成功（边界）"
+        trace: "note 长度边界 ← minutes.content（5000 合法，5001 拒绝）"
+      - id: S09-06
+        action: 上传 3 个 5MB 的 PDF，再尝试上传第 4 个 10.1MB 的 PDF
+        expect: "前 3 个成功；第 4 个被拒并提示 单文件不超过 10MB、单个纪要不超过 3 个附件；已上传 3 个不丢失"
+
+  - id: S10
+    name: 结项并填写结果与满意度
+    goal: 验证结项必填、满意度边界、结项后只读与金额以分存储
+    priority: P0
+    ac: [1]
+    precond: "OPP-003 处于 线下已对接；当前账号 甲"
+    fixtures: [OPP-003]
+    steps:
+      - id: S10-01
+        action: 点【结项】
+        expect: "表单必填 结果（成交/未成交/延期）、成交金额（结果=成交 时必填，单位元，步进 0.01）、满意度 1-5 星、结项说明（≤500 字）"
+      - id: S10-02
+        action: 满意度分别填 0、6、5 后提交
+        expect: "0 与 6 均被拒（范围 1-5，字段级错误指向 satisfaction）；5 接受；星级组件无法选出 0 与 6"
+        trace: "satisfaction 边界 ← opportunities.satisfaction（1-5）"
+      - id: S10-03
+        action: 结果选 成交 但金额留空提交
+        expect: "HTTP 422；error_code=REQUIRED_FIELD_MISSING；fields 指向 deal_amount_cent；未结项"
+      - id: S10-04
+        action: 结果选 未成交、满意度 3、说明 客户预算冻结 后提交
+        expect: "保存成功；stage=已结项；closed_by=样例商机经理-甲；closed_at 落库；时间线新增结项记录"
+        checks: [CP-13]
+      - id: S10-05
+        action: 结项后重新打开该机会并再次提交结项
+        expect: "页面全表单只读，仅【查看历史】可用；接口返回 409 ALREADY_CLOSED；库内 closed_at 不变"
+      - id: S10-06
+        action: 另造 OPP-006，结果=成交并输入 12000.00 元
+        expect: "deal_amount_cent 落库 1200000；页面回显 12,000.00 元；导出报表金额列为整数分；无浮点误差（不出现 1199999 或 1200001）"
+        trace: "金额存储 ← opportunities.deal_amount_cent（12000.00 元 → 1200000 分）"
+        checks: [CP-13]
+
+  - id: S11
+    name: 超时提醒与升级处理
+    goal: 验证 SLA 阈值、提醒抑制、升级路径与关闭留痕
+    priority: P1
+    ac: [1]
+    precond: "SLA 配置：首次联系 48h、纪要 72h、提醒抑制窗口 24h、升级阈值 24h；可造历史时间数据"
+    fixtures: [OPP-001, OPP-002, OPP-004, OPP-005]
+    steps:
+      - id: S11-01
+        action: 造 OPP-004（adopted_at=当前-49h，first_contact_at 为空），打开工作台首页
+        expect: "出现 1 条【首次联系超时】提醒；文案含 OPP-004 与 已超时 49 小时；提醒卡片可跳转到机会详情"
+      - id: S11-02
+        action: 24 小时内连续刷新首页 3 次
+        expect: "提醒条数仍为 1；推送记录表中同键记录仍为 1 条（抑制窗口 24 小时）"
+        trace: "提醒抑制 ← sla.suppress_window_hours（24）"
+      - id: S11-03
+        action: 造 OPP-005（adopted_at=当前-73h，仍无联系），再等一个提醒周期
+        expect: "主管角色收到 1 条升级提醒；普通商机经理收件箱不再新增同类提醒；提醒记录 escalated=true"
+        trace: "升级阈值 ← sla.escalate_after_hours（24，累计 48+24=72h）"
+      - id: S11-04
+        action: 对 OPP-004 点【已处理】，填写处理说明 已电话联系，约定周一上门
+        expect: "提醒关闭；记录 处理人=甲、处理时间、处理说明；待处理列表剩余 0 条"
+      - id: S11-05
+        action: 切换筛选为 已关闭
+        expect: "可查到 OPP-004 的历史提醒，显示关闭人与关闭时间；不显示在待处理列表"
+      - id: S11-06
+        action: 造 OPP-002（meeting_at=当前-73h，无纪要），打开工作台
+        expect: "触发【纪要超时】提醒，文案含 OPP-002 与截止时间（meeting_at+72h）；与首次联系超时分开计数"
+        trace: "纪要阈值 ← sla.minutes_hours（72）"

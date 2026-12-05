@@ -1,0 +1,164 @@
+# 字段追溯与业务规则检查点
+# 每个检查点都必须能用一条命令复算，失败时有确定的「失败长相」。
+version: "1.0.0"
+checkpoints:
+  - id: CP-01
+    kind: 字段追溯
+    name: 理由行业匹配追溯
+    scenario: S05
+    cases: [S05-03]
+    reason_code: MR-01
+    fields: [demands.industry_code, supplies.industry_code]
+    expect: "R-001 的 MR-01 两侧取值均为 智能制造，理由文本包含该值且 evidence 与字段实时值一致"
+    method: "python build/render_reason.py --rec R-001 --code MR-01 --assert"
+    fail_look: "EXIT=1；输出 evidence_mismatch 或 rule_failed，并指出不一致的字段路径"
+  - id: CP-02
+    kind: 字段追溯
+    name: 理由区域可达追溯
+    scenario: S05
+    cases: [S05-04]
+    reason_code: MR-02
+    fields: [demands.region_code, supplies.service_regions]
+    expect: "demands.region_code=华东-苏州 命中 supplies.service_regions=[华东-苏州, 华东-无锡]"
+    method: "python build/render_reason.py --rec R-001 --code MR-02 --assert"
+    fail_look: "EXIT=1；输出 rule_failed（region 不在 service_regions）"
+  - id: CP-03
+    kind: 字段追溯
+    name: 理由供需要素追溯
+    scenario: S05
+    cases: [S05-05]
+    reason_code: MR-03
+    fields: [demands.demand_type, supplies.supply_type]
+    expect: "demands.demand_type=外协加工 与 supplies.supply_type=外协加工 一致"
+    method: "python build/render_reason.py --rec R-001 --code MR-03 --assert"
+    fail_look: "EXIT=1；输出 rule_failed（两侧类型不一致）"
+  - id: CP-04
+    kind: 字段追溯
+    name: 理由产能匹配边界追溯
+    scenario: S05
+    cases: [S05-06, S06-03]
+    reason_code: MR-04
+    fields: [demands.expected_capacity, supplies.capacity_per_month]
+    expect: "800 <= 1200 命中；R-002（SUP-004 产能 300）不得出现 MR-04；改 500 后 MR-04 必须消失"
+    method: "python build/render_reason.py --rec R-001 --code MR-04 --assert"
+    fail_look: "EXIT=1；输出 rule_failed；或 R-002 出现 MR-04 即判失败"
+  - id: CP-05
+    kind: 字段追溯
+    name: 理由资质匹配追溯
+    scenario: S05
+    cases: [S05-07]
+    reason_code: MR-05
+    fields: [demands.required_tag, members.member_level, members.verified_tags]
+    expect: "required_tag=规模以上 命中 M-002.verified_tags；会员等级 B 仅展示，不参与判定"
+    method: "python build/render_reason.py --rec R-001 --code MR-05 --assert"
+    fail_look: "EXIT=1；输出 rule_failed（标签不在认证列表）"
+  - id: CP-06
+    kind: 字段追溯
+    name: 理由交付期追溯
+    scenario: S05
+    cases: [S05-08]
+    reason_code: MR-06
+    fields: [supplies.available_from, demands.expected_delivery_date]
+    expect: "2026-02-01 <= 2026-03-31 命中；改为 2026-04-15 后必须失效"
+    method: "python build/render_reason.py --rec R-001 --code MR-06 --assert"
+    fail_look: "EXIT=1；输出 rule_failed（可提供日期晚于期望交付）"
+  - id: CP-07
+    kind: 字段追溯
+    name: 理由预算区间追溯
+    scenario: S05
+    cases: [S05-09, S06-04]
+    reason_code: MR-07
+    fields: [demands.budget_cent, supplies.price_min_cent, supplies.price_max_cent]
+    expect: "900000 <= 1200000 <= 1500000 命中；预算改为 100000 后必须失效"
+    method: "python build/render_reason.py --rec R-001 --code MR-07 --assert"
+    fail_look: "EXIT=1；输出 rule_failed（预算越界）"
+  - id: CP-08
+    kind: 字段追溯
+    name: 理由历史合作追溯
+    scenario: S05
+    cases: [S05-10]
+    reason_code: MR-08
+    fields: [supplies.history_deal_count, supplies.history_score]
+    expect: "成交 3 单 >= 1、评分 4.8；SUP-006（0 单）不得出现 MR-08"
+    method: "python build/render_reason.py --rec R-001 --code MR-08 --assert"
+    fail_look: "EXIT=1；输出 rule_failed（成交单数为 0）"
+  - id: CP-09
+    kind: 字段追溯
+    name: 理由字段齐全性
+    scenario: S05
+    cases: [S05-02, S05-11]
+    reason_code: ALL
+    fields: [demands.industry_code, supplies.industry_code, demands.region_code, supplies.service_regions]
+    expect: "每条理由都携带 code/fields/evidence 三项；8 条理由全量复算，trace_ok=8"
+    method: "python build/validate_uat.py --json out/validate-report.json"
+    fail_look: "EXIT=1；trace_evidence_missing 或 reason_count_mismatch 列出缺失理由编号"
+  - id: CP-10
+    kind: 业务规则
+    name: 采纳幂等与重复点击
+    scenario: S07
+    cases: [S07-01, S07-02]
+    reason_code: null
+    fields: [opportunities.demand_id, opportunities.supply_id]
+    expect: "同一 (demand_id, supply_id) 仅一条有效机会；二次采纳返回 409 ALREADY_ADOPTED"
+    method: "python -m unittest discover -s tests -v"
+    fail_look: "出现两条 stage=已采纳 的同键机会，或二次调用返回 200"
+  - id: CP-11
+    kind: 业务规则
+    name: 话术发送前必须复核
+    scenario: S07
+    cases: [S07-04, S07-05, S07-07]
+    reason_code: null
+    fields: [messages.review_status, messages.sent_at]
+    expect: "review_status != approved 时发送返回 409 SEND_REQUIRES_REVIEW，sent_at 保持为空"
+    method: "python -m unittest discover -s tests -v"
+    fail_look: "未复核即写出 sent_at，或接口返回 200"
+  - id: CP-12
+    kind: 业务规则
+    name: 机会阶段跃迁白名单
+    scenario: S08
+    cases: [S08-03]
+    reason_code: null
+    fields: [opportunities.stage]
+    expect: "仅允许 stages.allowed 中的相邻跃迁；跨阶段返回 422 ILLEGAL_STAGE_TRANSITION"
+    method: "python -m unittest discover -s tests -v"
+    fail_look: "跨阶段跳转成功，或错误码不是 ILLEGAL_STAGE_TRANSITION"
+  - id: CP-13
+    kind: 业务规则
+    name: 金额以分存储与满意度边界
+    scenario: S10
+    cases: [S10-04, S10-06]
+    reason_code: null
+    fields: [opportunities.deal_amount_cent, opportunities.satisfaction]
+    expect: "12000.00 元落库 1200000 且往返无误差；满意度仅 1-5"
+    method: "python -m unittest discover -s tests -v"
+    fail_look: "落库为 12000.0 或出现 ±1 分偏差；满意度 0/6 被接受"
+  - id: CP-14
+    kind: 数据合规
+    name: 虚构数据标记
+    scenario: ALL
+    cases: [S01-01]
+    reason_code: null
+    fields: [members.name, members.contact, members.phone, members.email]
+    expect: "机构名含（样例），联系人以 样例联系人- 开头，电话匹配 000-0000-NNNN，邮箱域为 .invalid"
+    method: "python build/validate_uat.py --json out/validate-report.json"
+    fail_look: "EXIT=1；fictional_violation 列出违规记录与字段"
+  - id: CP-15
+    kind: 数据合规
+    name: 真实主体名黑名单
+    scenario: ALL
+    cases: [S01-01]
+    reason_code: null
+    fields: [members.name, supplies.org_id, demands.org_id]
+    expect: "全库不出现真实企业名、真实人名、真实手机号段与 18 位统一社会信用代码"
+    method: "python build/validate_uat.py --json out/validate-report.json"
+    fail_look: "EXIT=1；real_entity_hit 列出命中词与所在单元格"
+  - id: CP-16
+    kind: 业务规则
+    name: 理由随字段失效的反向对照
+    scenario: S06
+    cases: [S06-01, S06-05]
+    reason_code: ALL
+    fields: [supplies.industry_code, supplies.capacity_per_month, demands.budget_cent]
+    expect: "篡改任一来源字段后对应理由必须消失，断言脚本必须变红（EXIT=1）"
+    method: "python build/negative_control.py"
+    fail_look: "篡改后理由仍在，或断言脚本仍返回 EXIT=0"

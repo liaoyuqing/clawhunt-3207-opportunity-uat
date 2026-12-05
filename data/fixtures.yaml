@@ -1,0 +1,326 @@
+# S4-UAT-004 虚构测试数据集
+# 约定：
+#   1) 机构名一律带「（样例）」标记；联系人一律为「样例联系人-X」；域名只用 .invalid 保留域。
+#   2) 电话号码只用 000-0000-NNNN 保留段，不对应任何真实用户。
+#   3) 金额字段一律为「分」整数，展示层再换算为元。
+#   4) 日期一律 ISO-8601（YYYY-MM-DD），时间一律 YYYY-MM-DD HH:MM。
+dataset_id: S4-UAT-004-FIX-A
+dataset_version: "1.0.0"
+org_id: ORG-DEMO-01
+site_id: SITE-DEMO-01
+fictional_marker: （样例）
+contact_prefix: 样例联系人-
+
+members:
+  - id: M-001
+    name: 北辰云链科技（样例）
+    member_level: "A"
+    industry_code: 智能制造
+    industry_name: 智能制造装备
+    region_code: 华东-苏州
+    verified_tags: [规模以上, 国家级高新技术]
+    contact: 样例联系人-甲
+    phone: 000-0000-0001
+    email: contact-a@example.invalid
+  - id: M-002
+    name: 澄海精工（样例）
+    member_level: "B"
+    industry_code: 精密加工
+    industry_name: 精密结构件加工
+    region_code: 华东-苏州
+    verified_tags: [规模以上]
+    contact: 样例联系人-乙
+    phone: 000-0000-0002
+    email: contact-b@example.invalid
+  - id: M-003
+    name: 岭纳绿源新材（样例）
+    member_level: "A"
+    industry_code: 新材料
+    industry_name: 功能性涂层材料
+    region_code: 华南-佛山
+    verified_tags: [规模以上, 专精特新]
+    contact: 样例联系人-丙
+    phone: 000-0000-0003
+    email: contact-c@example.invalid
+  - id: M-004
+    name: 云谷数科（样例）
+    member_level: "A"
+    industry_code: 工业软件
+    industry_name: 工业软件与数字化
+    region_code: 华北-天津
+    verified_tags: [国家级高新技术]
+    contact: 样例联系人-丁
+    phone: 000-0000-0004
+    email: contact-d@example.invalid
+
+demands:
+  - id: D-001
+    org_id: M-001
+    title: 产线视觉检测工位外协组装
+    demand_type: 外协加工
+    industry_code: 智能制造
+    region_code: 华东-苏州
+    budget_cent: 1200000
+    expected_capacity: 800
+    capacity_unit: 件/月
+    required_tag: 规模以上
+    expected_delivery_date: "2026-03-31"
+    publish_status: 待审核
+    submitted_at: "2026-01-05 09:12"
+  - id: D-002
+    org_id: M-001
+    title: 仓储穿梭车维保服务
+    demand_type: 运维服务
+    industry_code: 智能制造
+    region_code: 华东-苏州
+    budget_cent: null
+    expected_capacity: 40
+    capacity_unit: 台/月
+    required_tag: 规模以上
+    expected_delivery_date: "2026-04-30"
+    publish_status: 待审核
+    submitted_at: "2026-01-05 10:03"
+  - id: D-003
+    org_id: M-003
+    title: 涂装线除尘改造
+    demand_type: 工程改造
+    industry_code: 新材料
+    region_code: 华南-佛山
+    budget_cent: 900000
+    expected_capacity: 1
+    capacity_unit: 项
+    required_tag: 规模以上
+    expected_delivery_date: null
+    publish_status: 待审核
+    submitted_at: "2026-01-05 10:41"
+  - id: D-004
+    org_id: M-003
+    title: 耐候涂层小批量打样
+    demand_type: 外协加工
+    industry_code: 新材料
+    region_code: 华南-佛山
+    budget_cent: 600000
+    expected_capacity: 300
+    capacity_unit: 件/月
+    required_tag: 专精特新
+    expected_delivery_date: "2026-03-15"
+    publish_status: 匹配中
+    submitted_at: "2026-01-04 16:20"
+  - id: D-005
+    org_id: M-004
+    title: 会员端小程序需求梳理外包
+    demand_type: 软件外包
+    industry_code: 工业软件
+    region_code: 华北-天津
+    budget_cent: 2500000
+    expected_capacity: 1
+    capacity_unit: 项
+    required_tag: 国家级高新技术
+    expected_delivery_date: "2026-05-31"
+    publish_status: 待审核
+    submitted_at: "2026-01-05 11:05"
+
+supplies:
+  - id: SUP-001
+    org_id: M-002
+    supply_type: 外协加工
+    industry_code: 智能制造
+    industry_name: 智能制造装备
+    service_regions: [华东-苏州, 华东-无锡]
+    capacity_per_month: 1200
+    capacity_unit: 件/月
+    price_min_cent: 900000
+    price_max_cent: 1500000
+    available_from: "2026-02-01"
+    history_deal_count: 3
+    history_score: 4.8
+  - id: SUP-002
+    org_id: M-004
+    supply_type: 软件外包
+    industry_code: 工业软件
+    industry_name: 工业软件与数字化
+    service_regions: [华北-天津]
+    capacity_per_month: 2
+    capacity_unit: 项
+    price_min_cent: 2000000
+    price_max_cent: 3000000
+    available_from: "2026-02-15"
+    history_deal_count: 0
+    history_score: null
+  - id: SUP-003
+    org_id: M-003
+    supply_type: 外协加工
+    industry_code: 新材料
+    industry_name: 功能性涂层材料
+    service_regions: [华南-佛山, 华南-东莞]
+    capacity_per_month: 500
+    capacity_unit: 件/月
+    price_min_cent: 400000
+    price_max_cent: 800000
+    available_from: "2026-01-15"
+    history_deal_count: 5
+    history_score: 4.6
+  - id: SUP-004
+    org_id: M-002
+    supply_type: 外协加工
+    industry_code: 智能制造
+    industry_name: 智能制造装备
+    service_regions: [华东-苏州]
+    capacity_per_month: 300
+    capacity_unit: 件/月
+    price_min_cent: 850000
+    price_max_cent: 1300000
+    available_from: "2026-02-10"
+    history_deal_count: 1
+    history_score: 4.2
+  - id: SUP-005
+    org_id: M-002
+    supply_type: 外协加工
+    industry_code: 智能制造
+    industry_name: 智能制造装备
+    service_regions: [华东-苏州]
+    capacity_per_month: 2000
+    capacity_unit: 件/月
+    price_min_cent: 1600000
+    price_max_cent: 2000000
+    available_from: "2026-02-05"
+    history_deal_count: 2
+    history_score: 4.9
+  - id: SUP-006
+    org_id: M-002
+    supply_type: 外协加工
+    industry_code: 智能制造
+    industry_name: 智能制造装备
+    service_regions: [华东-苏州]
+    capacity_per_month: 1000
+    capacity_unit: 件/月
+    price_min_cent: 950000
+    price_max_cent: 1400000
+    available_from: "2026-04-15"
+    history_deal_count: 0
+    history_score: null
+
+# 推荐记录：reasons 里的 evidence 为落库快照，必须与按字段路径实时解析的结果一致。
+recommendations:
+  - id: R-001
+    demand_id: D-001
+    supply_id: SUP-001
+    score: 92
+    rank: 1
+    reasons:
+      - code: MR-01
+        fields: [demands.industry_code, supplies.industry_code]
+        evidence: {demands.industry_code: 智能制造, supplies.industry_code: 智能制造}
+      - code: MR-02
+        fields: [demands.region_code, supplies.service_regions]
+        evidence: {demands.region_code: 华东-苏州, supplies.service_regions: "华东-苏州、华东-无锡"}
+      - code: MR-03
+        fields: [demands.demand_type, supplies.supply_type]
+        evidence: {demands.demand_type: 外协加工, supplies.supply_type: 外协加工}
+      - code: MR-04
+        fields: [demands.expected_capacity, supplies.capacity_per_month]
+        evidence: {demands.expected_capacity: "800", supplies.capacity_per_month: "1200"}
+      - code: MR-05
+        fields: [members.member_level, members.verified_tags, demands.required_tag]
+        evidence: {members.member_level: "B", members.verified_tags: "规模以上", demands.required_tag: "规模以上"}
+      - code: MR-06
+        fields: [supplies.available_from, demands.expected_delivery_date]
+        evidence: {supplies.available_from: "2026-02-01", demands.expected_delivery_date: "2026-03-31"}
+      - code: MR-07
+        fields: [supplies.price_min_cent, supplies.price_max_cent, demands.budget_cent]
+        evidence: {supplies.price_min_cent: "900000", supplies.price_max_cent: "1500000", demands.budget_cent: "1200000"}
+      - code: MR-08
+        fields: [supplies.history_deal_count, supplies.history_score]
+        evidence: {supplies.history_deal_count: "3", supplies.history_score: "4.8"}
+  - id: R-002
+    demand_id: D-001
+    supply_id: SUP-004
+    score: 71
+    rank: 2
+    reasons:
+      - code: MR-01
+        fields: [demands.industry_code, supplies.industry_code]
+        evidence: {demands.industry_code: 智能制造, supplies.industry_code: 智能制造}
+      - code: MR-02
+        fields: [demands.region_code, supplies.service_regions]
+        evidence: {demands.region_code: 华东-苏州, supplies.service_regions: 华东-苏州}
+      - code: MR-03
+        fields: [demands.demand_type, supplies.supply_type]
+        evidence: {demands.demand_type: 外协加工, supplies.supply_type: 外协加工}
+      - code: MR-07
+        fields: [supplies.price_min_cent, supplies.price_max_cent, demands.budget_cent]
+        evidence: {supplies.price_min_cent: "850000", supplies.price_max_cent: "1300000", demands.budget_cent: "1200000"}
+  - id: R-003
+    demand_id: D-004
+    supply_id: SUP-003
+    score: 88
+    rank: 1
+    reasons:
+      - code: MR-01
+        fields: [demands.industry_code, supplies.industry_code]
+        evidence: {demands.industry_code: 新材料, supplies.industry_code: 新材料}
+      - code: MR-02
+        fields: [demands.region_code, supplies.service_regions]
+        evidence: {demands.region_code: 华南-佛山, supplies.service_regions: "华南-佛山、华南-东莞"}
+      - code: MR-03
+        fields: [demands.demand_type, supplies.supply_type]
+        evidence: {demands.demand_type: 外协加工, supplies.supply_type: 外协加工}
+      - code: MR-04
+        fields: [demands.expected_capacity, supplies.capacity_per_month]
+        evidence: {demands.expected_capacity: "300", supplies.capacity_per_month: "500"}
+      - code: MR-05
+        fields: [members.member_level, members.verified_tags, demands.required_tag]
+        evidence: {members.member_level: "A", members.verified_tags: "规模以上、专精特新", demands.required_tag: 专精特新}
+      - code: MR-07
+        fields: [supplies.price_min_cent, supplies.price_max_cent, demands.budget_cent]
+        evidence: {supplies.price_min_cent: "400000", supplies.price_max_cent: "800000", demands.budget_cent: "600000"}
+
+opportunities:
+  - id: OPP-001
+    demand_id: D-004
+    supply_id: SUP-003
+    stage: 已采纳
+    adopted_at: "2026-01-04 17:02"
+    first_contact_at: "2026-01-05 09:40"
+    owner: 样例商机经理-甲
+  - id: OPP-002
+    demand_id: D-001
+    supply_id: SUP-001
+    stage: 对接中
+    adopted_at: "2026-01-03 10:30"
+    first_contact_at: "2026-01-03 15:10"
+    meeting_at: "2026-01-08 14:00"
+    meeting_place: 会员空间 3 层会议室 A
+    owner: 样例商机经理-乙
+
+sla:
+  first_contact_hours: 48
+  minutes_hours: 72
+  closing_workdays: 5
+  remind_after_hours: 0
+  escalate_after_hours: 24
+  suppress_window_hours: 24
+
+stages:
+  order: [待审核, 已退回, 匹配中, 已采纳, 对接中, 线下已对接, 已结项]
+  allowed:
+    - [待审核, 已退回]
+    - [待审核, 匹配中]
+    - [匹配中, 已采纳]
+    - [已采纳, 对接中]
+    - [对接中, 线下已对接]
+    - [线下已对接, 已结项]
+
+negative_controls:
+  - id: NC-01
+    desc: 把 SUP-001.industry_code 由「智能制造」改为「工业软件」，MR-01 必须失效且 R-001 不得再展示
+    mutation: industry_swap
+  - id: NC-02
+    desc: 把 SUP-001.capacity_per_month 由 1200 改为 500（低于需求 800），MR-04 必须失效
+    mutation: capacity_drop
+  - id: NC-03
+    desc: 把 D-001.budget_cent 由 1200000 改为 100000（低于供给下限 900000），MR-07 必须失效
+    mutation: budget_drop
+  - id: NC-04
+    desc: 把 SUP-001.available_from 改为 2026-04-15（晚于需求交付 2026-03-31），MR-06 必须失效
+    mutation: leadtime_slip

@@ -1,0 +1,69 @@
+== 工作表清单（表名 / 行数 / 列数）==
+00-封面与说明	27	4
+01-执行说明	14	2
+02-场景清单	15	10
+03-UAT脚本	66	18
+04-推荐理由追溯矩阵	11	9
+05-字段追溯检查点	19	10
+06-数据-会员	7	10
+07-数据-需求	8	14
+08-数据-供给	9	12
+09-数据-推荐与理由快照	21	11
+10-数据合规核验	10	6
+11-执行记录	14	11
+12-缺陷与偏差记录	16	9
+13-超时与SLA规则	8	7
+
+== 03-UAT脚本 表头 ==
+用例编号 | 场景编号 | 场景名称 | 优先级 | 执行角色 | 前置数据 | 操作步骤 | 预期结果 | 字段追溯（理由 ← 字段） | 检查点 | 实测结果 | 结论 | 执行人 | 执行日期 | 测试环境版本号 | 证据文件 | 缺陷编号 | 备注
+
+== 03-UAT脚本 前 3 条用例 ==
+[S01-01] S01 需求审核通过并进入匹配（P0 / 商机经理）
+  步骤: 打开 需求审核 → 待审核 列表，默认按 submitted_at 倒序，每页 20 条
+  预期: 列表 4 条，顺序为 D-005(11:05)、D-003(10:41)、D-002(10:03)、D-001(09:12)；表头含 会员名/需求标题/类型/预算/提交时间/状态；状态徽标均为 待审核
+  追溯: —
+  检查点: —
+[S01-02] S01 需求审核通过并进入匹配（P0 / 商机经理）
+  步骤: 点开 D-001 详情
+  预期: 展示 11 个字段；预算显示 12,000.00 元（库内 1200000 分）；期望交付 2026-03-31；需求类型 外协加工；状态 待审核；底部【审核通过】【退回补充】均可用
+  追溯: —
+  检查点: —
+[S01-03] S01 需求审核通过并进入匹配（P0 / 商机经理）
+  步骤: 点【审核通过】，备注留空后确认
+  预期: 提示 审核通过；D-001.publish_status 变为 匹配中；新增 1 条审核记录（operator=样例商机经理-甲、result=通过、note 为空、operated_at 为服务器时间）；匹配任务队列新增 1 条 D-001
+  追溯: —
+  检查点: —
+
+== 04-推荐理由追溯矩阵（理由码 → 判定式 → 字段）==
+MR-01 | 权重 30 | {d_industry} ← demands.industry_code；{s_industry} ← supplies.industry_code | 检查点 CP-01
+MR-02 | 权重 15 | {region} ← demands.region_code；{regions} ← supplies.service_regions | 检查点 CP-02
+MR-03 | 权重 15 | {d_type} ← demands.demand_type；{s_type} ← supplies.supply_type | 检查点 CP-03
+MR-04 | 权重 12 | {need} ← demands.expected_capacity；{cap} ← supplies.capacity_per_month | 检查点 CP-04
+MR-05 | 权重 8 | {req_tag} ← demands.required_tag；{s_level} ← members.member_level；{tags} ← members.verified_tags | 检查点 CP-05
+MR-06 | 权重 10 | {from} ← supplies.available_from；{due} ← demands.expected_delivery_date | 检查点 CP-06
+MR-07 | 权重 10 | {budget} ← demands.budget_cent；{low} ← supplies.price_min_cent；{high} ← supplies.price_max_cent | 检查点 CP-07
+MR-08 | 权重 5 | {deals} ← supplies.history_deal_count；{score} ← supplies.history_score | 检查点 CP-08
+
+== 09-推荐与理由快照（逐条理由对账）==
+推荐编号 | 需求 | 供给 | 推荐分 | 排序 | 理由码 | 理由文案（按字段渲染） | 字段路径 | 字段实时值（渲染时现取） | evidence 快照 | 一致性
+R-001 | D-001 | SUP-001 | MR-01 | d_industry ← demands.industry_code（智能制造）；s_industry ← supplies.industry_code（智能制造） | 一致
+↳ |  |  | MR-02 | region ← demands.region_code（华东-苏州）；regions ← supplies.service_regions（华东-苏州、华东-无锡） | 一致
+↳ |  |  | MR-03 | d_type ← demands.demand_type（外协加工）；s_type ← supplies.supply_type（外协加工） | 一致
+↳ |  |  | MR-04 | need ← demands.expected_capacity（800）；cap ← supplies.capacity_per_month（1200） | 一致
+↳ |  |  | MR-05 | req_tag ← demands.required_tag（规模以上）；s_level ← members.member_level（B）；tags ← members.verified_tags（规模以上） | 一致
+↳ |  |  | MR-06 | from ← supplies.available_from（2026-02-01）；due ← demands.expected_delivery_date（2026-03-31） | 一致
+↳ |  |  | MR-07 | budget ← demands.budget_cent（1200000）；low ← supplies.price_min_cent（900000）；high ← supplies.price_max_cent（1500000） | 一致
+↳ |  |  | MR-08 | deals ← supplies.history_deal_count（3）；score ← supplies.history_score（4.8） | 一致
+R-002 | D-001 | SUP-004 | MR-01 | d_industry ← demands.industry_code（智能制造）；s_industry ← supplies.industry_code（智能制造） | 一致
+↳ |  |  | MR-02 | region ← demands.region_code（华东-苏州）；regions ← supplies.service_regions（华东-苏州） | 一致
+↳ |  |  | MR-03 | d_type ← demands.demand_type（外协加工）；s_type ← supplies.supply_type（外协加工） | 一致
+↳ |  |  | MR-07 | budget ← demands.budget_cent（1200000）；low ← supplies.price_min_cent（850000）；high ← supplies.price_max_cent（1300000） | 一致
+R-003 | D-004 | SUP-003 | MR-01 | d_industry ← demands.industry_code（新材料）；s_industry ← supplies.industry_code（新材料） | 一致
+↳ |  |  | MR-02 | region ← demands.region_code（华南-佛山）；regions ← supplies.service_regions（华南-佛山、华南-东莞） | 一致
+↳ |  |  | MR-03 | d_type ← demands.demand_type（外协加工）；s_type ← supplies.supply_type（外协加工） | 一致
+↳ |  |  | MR-04 | need ← demands.expected_capacity（300）；cap ← supplies.capacity_per_month（500） | 一致
+↳ |  |  | MR-05 | req_tag ← demands.required_tag（专精特新）；s_level ← members.member_level（A）；tags ← members.verified_tags（规模以上、专精特新） | 一致
+↳ |  |  | MR-07 | budget ← demands.budget_cent（600000）；low ← supplies.price_min_cent（400000）；high ← supplies.price_max_cent（800000） | 一致
+
+== 05-字段追溯检查点（16 个）==
+CP-01、CP-02、CP-03、CP-04、CP-05、CP-06、CP-07、CP-08、CP-09、CP-10、CP-11、CP-12、CP-13、CP-14、CP-15、CP-16

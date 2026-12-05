@@ -1,0 +1,17 @@
+[PASS] sheets_present: 14 个工作表齐全
+[PASS] scenario_count: 场景数 data=11 sheet=11，要求不少于 8
+[PASS] case_coverage: 用例数 sheet=63 data=63；每场景至少 2 条；用例过少场景=无
+[PASS] case_required_fields: 必填列全部非空
+[PASS] execution_columns: 03 缺列=无；11 缺列=无；执行记录覆盖场景=11/11
+[PASS] trace_present: 12 条用例带字段追溯
+[PASS] trace_paths_resolve: 全部字段路径可在数据集中解析
+[PASS] reason_matrix_complete: 未实现判定=无；无检查点覆盖=无
+[PASS] reason_trace: 18 条理由 evidence 与字段实时值一致、判定式成立
+[PASS] checkpoint_links: 检查点与用例双向一致
+[PASS] fictional_data: 会员名/联系人/电话/邮箱/关联键全部合规
+[PASS] real_entity_blacklist: 0 命中
+[PASS] formula_cached: 未计算缓存的公式=无（共 7 个公式）
+[PASS] command_targets_exist: 脚本内引用的命令目标均存在
+
+验收标准：AC1=True AC2=True AC3=True
+结论：PASS（14/14 项通过）

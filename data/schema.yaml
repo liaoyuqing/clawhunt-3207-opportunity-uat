@@ -1,0 +1,29 @@
+# 本脚本引用到、但不在 fixtures.yaml 中的业务表字段登记
+# 用途：字段追溯断言只接受「表.字段」两种来源——数据集里真实存在，或在本文件中登记为契约字段。
+version: "1.0.0"
+tables:
+  demands:
+    fields:
+      note: 审核备注/退回原因，长度上限 200
+  messages:
+    fields:
+      review_status: 对接话术复核状态（pending/approved）
+      reviewer: 复核人
+      sent_at: 发送时间，未复核时保持为空
+  minutes:
+    fields:
+      content: 洽谈纪要正文，长度上限 5000
+      version: 纪要版本号，只增不改
+  opportunities:
+    fields:
+      stage: 商机阶段
+      demand_id: 关联需求
+      supply_id: 关联供给
+      deal_amount_cent: 成交金额（分）
+      satisfaction: 结项满意度 1-5
+      allowed: 当前阶段允许跃迁到的下一阶段列表
+  sla:
+    fields:
+      escalate_after_hours: 升级阈值（小时）
+      minutes_hours: 纪要超时阈值（小时）
+      suppress_window_hours: 提醒抑制窗口（小时）

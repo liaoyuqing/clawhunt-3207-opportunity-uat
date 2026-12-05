@@ -1,0 +1,82 @@
+# 推荐理由（match_reason）字段追溯矩阵
+# 约定：
+#   - 每条理由由 code 唯一标识，模板中的 {x} 为占位符，field_map 把占位符映射到「表.字段」。
+#   - fields 为该理由落到的最小字段集合；reason 行落库时必须同时存 fields 列表与 evidence 快照。
+#   - rule 为可执行判定（实现见 build/render_reason.py 的 RULE_REGISTRY，两处 code 必须一一对应）。
+#   - 任一字段为空时不得生成该条理由，且不得用自由文本补充说明。
+version: "1.0.0"
+reasons:
+  - code: MR-01
+    name: 行业匹配
+    template: "需求行业「{d_industry}」与供给方主营行业「{s_industry}」一致"
+    field_map:
+      d_industry: demands.industry_code
+      s_industry: supplies.industry_code
+    rule: "demands.industry_code == supplies.industry_code"
+    boundary: "任一侧行业编码为空，或两侧不一致时，不生成该理由"
+    weight: 30
+  - code: MR-02
+    name: 区域可达
+    template: "需求区域「{region}」在供给方服务区域「{regions}」内"
+    field_map:
+      region: demands.region_code
+      regions: supplies.service_regions
+    rule: "demands.region_code in supplies.service_regions"
+    boundary: "服务区域为空列表时视为全国可服务但不生成该理由，须显示「区域未限定」"
+    weight: 15
+  - code: MR-03
+    name: 供需要素匹配
+    template: "需求类型「{d_type}」与供给类型「{s_type}」一致"
+    field_map:
+      d_type: demands.demand_type
+      s_type: supplies.supply_type
+    rule: "demands.demand_type == supplies.supply_type"
+    boundary: "类型不一致时该理由不出现，且推荐总分不得高于 60"
+    weight: 15
+  - code: MR-04
+    name: 产能匹配
+    template: "需求期望产能 {need}，供给方可提供 {cap}（单位随需求 capacity_unit）"
+    field_map:
+      need: demands.expected_capacity
+      cap: supplies.capacity_per_month
+    rule: "supplies.capacity_per_month >= demands.expected_capacity"
+    boundary: "产能刚好相等（cap == need）算命中；cap < need 时不生成该理由"
+    weight: 12
+  - code: MR-05
+    name: 会员资质匹配
+    template: "需求要求「{req_tag}」，供给方会员等级 {s_level} 且已认证「{tags}」"
+    field_map:
+      req_tag: demands.required_tag
+      s_level: members.member_level
+      tags: members.verified_tags
+    rule: "demands.required_tag in members.verified_tags"
+    boundary: "认证标签为空列表时不生成该理由；会员等级只做展示，不参与判定"
+    weight: 8
+  - code: MR-06
+    name: 交付期匹配
+    template: "供给方可提供日期 {from}，不晚于需求期望交付 {due}"
+    field_map:
+      from: supplies.available_from
+      due: demands.expected_delivery_date
+    rule: "supplies.available_from <= demands.expected_delivery_date"
+    boundary: "available_from 等于 due 算命中；任一日期为空时不生成该理由"
+    weight: 10
+  - code: MR-07
+    name: 预算匹配
+    template: "需求预算 {budget} 分落在供给方报价区间 {low}-{high} 分内"
+    field_map:
+      budget: demands.budget_cent
+      low: supplies.price_min_cent
+      high: supplies.price_max_cent
+    rule: "supplies.price_min_cent <= demands.budget_cent <= supplies.price_max_cent"
+    boundary: "预算刚好等于区间下界或上界算命中；预算缺失时不生成该理由"
+    weight: 10
+  - code: MR-08
+    name: 历史合作加分
+    template: "近 24 个月与该会员成交 {deals} 单，履约评分 {score}"
+    field_map:
+      deals: supplies.history_deal_count
+      score: supplies.history_score
+    rule: "supplies.history_deal_count >= 1"
+    boundary: "成交 0 单时不生成该理由；评分缺失时只展示单数"
+    weight: 5

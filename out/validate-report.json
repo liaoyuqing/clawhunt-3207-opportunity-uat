@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "mutation": null,
+  "checks_total": 14,
+  "checks_failed": 0,
+  "failed_codes": [],
+  "acceptance_criteria": {
+    "AC1_scenarios_at_least_8": true,
+    "AC2_reason_traceable": true,
+    "AC3_fictional_only": true
+  },
+  "checks": [
+    {
+      "code": "sheets_present",
+      "ok": true,
+      "detail": "14 个工作表齐全"
+    },
+    {
+      "code": "scenario_count",
+      "ok": true,
+      "detail": "场景数 data=11 sheet=11，要求不少于 8"
+    },
+    {
+      "code": "case_coverage",
+      "ok": true,
+      "detail": "用例数 sheet=63 data=63；每场景至少 2 条；用例过少场景=无"
+    },
+    {
+      "code": "case_required_fields",
+      "ok": true,
+      "detail": "必填列全部非空"
+    },
+    {
+      "code": "execution_columns",
+      "ok": true,
+      "detail": "03 缺列=无；11 缺列=无；执行记录覆盖场景=11/11"
+    },
+    {
+      "code": "trace_present",
+      "ok": true,
+      "detail": "12 条用例带字段追溯"
+    },
+    {
+      "code": "trace_paths_resolve",
+      "ok": true,
+      "detail": "全部字段路径可在数据集中解析"
+    },
+    {
+      "code": "reason_matrix_complete",
+      "ok": true,
+      "detail": "未实现判定=无；无检查点覆盖=无"
+    },
+    {
+      "code": "reason_trace",
+      "ok": true,
+      "detail": "18 条理由 evidence 与字段实时值一致、判定式成立"
+    },
+    {
+      "code": "checkpoint_links",
+      "ok": true,
+      "detail": "检查点与用例双向一致"
+    },
+    {
+      "code": "fictional_data",
+      "ok": true,
+      "detail": "会员名/联系人/电话/邮箱/关联键全部合规"
+    },
+    {
+      "code": "real_entity_blacklist",
+      "ok": true,
+      "detail": "0 命中"
+    },
+    {
+      "code": "formula_cached",
+      "ok": true,
+      "detail": "未计算缓存的公式=无（共 7 个公式）"
+    },
+    {
+      "code": "command_targets_exist",
+      "ok": true,
+      "detail": "脚本内引用的命令目标均存在"
+    }
+  ]
+}
