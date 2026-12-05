@@ -6,7 +6,7 @@
 | --- | --- |
 | 仓库 | https://github.com/liaoyuqing/clawhunt-3207-opportunity-uat |
 | 分支 | `main` |
-| 提交 | `d5ebcfa`（源码与文档收尾提交）；其前为 `44b04ce`（队列同步的初始提交）；本记录由后续文档提交入库 |
+| 提交 | `3f0daf2`（目录调整收尾提交，仓库 HEAD）；先前为 `d5ebcfa`（源码与文档）与 `44b04ce`（队列同步的初始提交）；本记录随其后的文档提交入库 |
 | 受版本控制文件数 | 26（含本记录） |
 | 可见性 | 公开；`codeload.github.com/.../tar.gz/refs/heads/main` 匿名下载 200 |
 
